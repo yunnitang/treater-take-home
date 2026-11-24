@@ -1,0 +1,8 @@
+# Production call 2026-11-11_0948_menu (Larkspur vendor recruiting). Ended by far: end of menu path
+
+[0:07.6] FAR   Thank you for calling Oak Street Kitchen. For billing, press two. To place an order, press four. To reach the office, press three.
+[0:07.6] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:20.0] FAR   Thank you for calling Oak Street Kitchen. For billing, press two. To place an order, press four. To reach the office, press three.
+[0:20.0]       -- agent cut itself off --
+[0:20.0] AGENT Got it, thanks! What kind of catering do you mostly do, like boxed lunches, buffets, or full-service events?
+[0:25.0]       -- far end hung up (end of menu path) --

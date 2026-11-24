@@ -1,0 +1,24 @@
+{
+ "id": "02_person_tell_me_more",
+ "kind": "human",
+ "description": "person",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Yeah, Golden Fork Provisions, how can I help you?",
+    "answers": {
+     "services": "Buffets, platters, and we do bartending too.",
+     "area": "We cover the whole south metro.",
+     "insurance": "Of course, insured and bonded.",
+     "crews": "Maybe ten staff, so two teams."
+    },
+    "quirks": [
+     "tell_me_more"
+    ],
+    "patience": 1
+   }
+  }
+ }
+}

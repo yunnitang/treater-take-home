@@ -1,0 +1,53 @@
+{
+ "id": "03_menu_stay_on_line",
+ "kind": "menu",
+ "description": "menu:stay",
+ "start": "menu",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Blue Plate Events, this is Priya.",
+    "answers": {
+     "services": "Mostly taco bars and BBQ buffets for offices.",
+     "area": "Mostly Round Rock and north Austin.",
+     "insurance": "Yes, we carry liability, I can send the certificate.",
+     "crews": "We've got three crews."
+    },
+    "quirks": [
+     "clarify_company"
+    ],
+    "volunteer": [
+     "area"
+    ],
+    "bargeInAfterWords": 11,
+    "patience": 1
+   }
+  },
+  "hours": {
+   "type": "recording",
+   "text": "Our office is open Monday through Friday, seven to four. Thank you for calling Blue Plate Events. Goodbye."
+  },
+  "billing": {
+   "type": "recording",
+   "text": "For billing questions, please email accounts at our website. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 14810,
+   "announce": "Please hold while we connect your call.",
+   "then": "person"
+  },
+  "menu": {
+   "type": "menu",
+   "prompt": "You've reached Blue Plate Events. If you know your party's extension, you may dial it at any time. For existing customer billing, press 2. For our hours, press 4. Otherwise, please stay on the line and someone will be right with you.",
+   "options": {
+    "2": "billing",
+    "4": "hours"
+   },
+   "timeoutMs": 3000,
+   "repeats": 0,
+   "onTimeout": "hold"
+  }
+ }
+}

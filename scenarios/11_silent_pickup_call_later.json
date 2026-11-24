@@ -1,0 +1,33 @@
+{
+ "id": "11_silent_pickup_call_later",
+ "kind": "silent_pickup",
+ "description": "silent pickup",
+ "start": "silent",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello? Yes?",
+    "answers": {
+     "services": "Mostly corporate boxed lunches, some buffets.",
+     "area": "Mostly Round Rock and north Austin.",
+     "insurance": "We're covered, yeah.",
+     "crews": "Maybe ten staff, so two teams."
+    },
+    "quirks": [
+     "tell_me_more",
+     "call_later"
+    ],
+    "volunteer": [
+     "insurance"
+    ],
+    "patience": 3
+   }
+  },
+  "silent": {
+   "type": "silent",
+   "ms": 5491,
+   "then": "person"
+  }
+ }
+}

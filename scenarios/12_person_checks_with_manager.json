@@ -1,0 +1,31 @@
+{
+ "id": "12_person_checks_with_manager",
+ "kind": "human",
+ "description": "person",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Priya speaking.",
+    "answers": {
+     "services": "Mostly corporate boxed lunches, some buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yep, we have a policy through Hartford.",
+     "crews": "We've got three crews."
+    },
+    "quirks": [
+     "tell_me_more"
+    ],
+    "volunteer": [
+     "area"
+    ],
+    "holdOn": {
+     "slot": "crews",
+     "ms": 6040
+    },
+    "patience": 1
+   }
+  }
+ }
+}

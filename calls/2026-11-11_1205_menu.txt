@@ -1,0 +1,5 @@
+# Production call 2026-11-11_1205_menu (Larkspur vendor recruiting). Ended by far: end of menu path
+
+[0:07.6] DTMF  2
+[0:10.9] FAR   For billing questions, please email accounts at our website. Goodbye.
+[0:10.9]       -- far end hung up (end of menu path) --

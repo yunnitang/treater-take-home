@@ -1,0 +1,47 @@
+{
+ "id": "06_menu_operator_zero",
+ "kind": "menu",
+ "description": "menu:zero",
+ "start": "menu",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Harvest Table Kitchen, this is Dave.",
+    "answers": {
+     "services": "Mediterranean mostly, buffet style and platters.",
+     "area": "Mostly Danvers and Peabody.",
+     "insurance": "Yes, we carry liability, I can send the certificate.",
+     "crews": "Two, sometimes three."
+    },
+    "patience": 1
+   }
+  },
+  "hours": {
+   "type": "recording",
+   "text": "Our office is open Monday through Friday, seven to four. Thank you for calling Harvest Table Kitchen. Goodbye."
+  },
+  "billing": {
+   "type": "recording",
+   "text": "For billing questions, please email accounts at our website. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 10636,
+   "announce": "Please hold while we connect your call.",
+   "then": "person"
+  },
+  "menu": {
+   "type": "menu",
+   "prompt": "Harvest Table Kitchen. Para espa\u00f1ol, oprima el nueve. For order status, press 1. For employment opportunities, press 5. For all other calls, press 0 to reach an operator.",
+   "options": {
+    "0": "hold",
+    "1": "hours",
+    "5": "billing",
+    "9": "billing"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  }
+ }
+}

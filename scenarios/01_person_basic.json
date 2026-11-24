@@ -1,0 +1,21 @@
+{
+ "id": "01_person_basic",
+ "kind": "human",
+ "description": "person",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Jamie speaking.",
+    "answers": {
+     "services": "Mediterranean mostly, buffet style and platters.",
+     "area": "Mostly the north side and Evanston.",
+     "insurance": "We're covered, yeah.",
+     "crews": "Four vans out most days."
+    },
+    "patience": 2
+   }
+  }
+ }
+}

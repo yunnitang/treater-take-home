@@ -1,0 +1,16 @@
+{
+  "company": "Larkspur Events",
+  "agentName": "Riley",
+  "greeting": "Hi, this is Riley calling from Larkspur Events.",
+  "pitch": "We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?",
+  "questions": [
+    { "slot": "services", "text": "What kind of catering do you mostly do, like boxed lunches, buffets, or full-service events?" },
+    { "slot": "area", "text": "And which towns or areas do you usually cover?" },
+    { "slot": "insurance", "text": "Do you carry general liability insurance?" },
+    { "slot": "crews", "text": "How many events could your crew handle in a week?" }
+  ],
+  "closing": "That's everything I need. I'll email you our partner packet today, and someone from our partner team will follow up this week. Does that work?",
+  "goodbye": "Thanks so much for your time. Have a great day!",
+  "voicemail": "Hi, this is Riley from Larkspur Events. We're adding catering partners for corporate events in your area next year. Please call us back at 555-0148. Thanks!",
+  "menuGoals": ["owner", "manager", "office", "front desk", "new business", "sales", "estimates", "operator", "speak with someone", "representative"]
+}

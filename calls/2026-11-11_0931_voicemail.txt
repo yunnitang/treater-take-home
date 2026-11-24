@@ -1,0 +1,8 @@
+# Production call 2026-11-11_0931_voicemail (Larkspur vendor recruiting). Ended by far: voicemail time limit
+
+[0:07.5] FAR   Thanks for calling North End Table. We're out at an event right now, so leave a message and we'll call you back today.
+[0:07.5] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:24.7] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:42.0] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:59.2] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[1:07.9]       -- far end hung up (voicemail time limit) --

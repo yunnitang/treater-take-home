@@ -1,0 +1,25 @@
+{
+ "id": "13_person_talks_over",
+ "kind": "human",
+ "description": "person",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Yeah, Summit Table, how can I help you?",
+    "answers": {
+     "services": "We do drop-off catering, sandwiches, salads, that kind of thing.",
+     "area": "Mostly Plano, Frisco and McKinney.",
+     "insurance": "We're covered, yeah.",
+     "crews": "We've got three crews."
+    },
+    "volunteer": [
+     "insurance"
+    ],
+    "bargeInAfterWords": 14,
+    "patience": 2
+   }
+  }
+ }
+}

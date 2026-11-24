@@ -1,0 +1,66 @@
+{
+ "id": "07_menu_nested",
+ "kind": "menu",
+ "description": "menu:nested",
+ "start": "menu",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Summit Catering.",
+    "answers": {
+     "services": "We do drop-off catering, sandwiches, salads, that kind of thing.",
+     "area": "We cover Plano, Frisco and McKinney.",
+     "insurance": "Yep, we have a policy through Hartford.",
+     "crews": "Probably two crews, three in a slow week."
+    },
+    "quirks": [
+     "clarify_company"
+    ],
+    "volunteer": [
+     "insurance"
+    ],
+    "patience": 1
+   }
+  },
+  "hours": {
+   "type": "recording",
+   "text": "Our office is open Monday through Friday, seven to four. Thank you for calling Summit Catering. Goodbye."
+  },
+  "billing": {
+   "type": "recording",
+   "text": "For billing questions, please email accounts at our website. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 12873,
+   "announce": "Please hold while we connect your call.",
+   "then": "person"
+  },
+  "menu": {
+   "type": "menu",
+   "prompt": "Welcome to Summit Catering. For wedding inquiries, press 1. For corporate accounts and new business, press 2.",
+   "options": {
+    "1": "residential",
+    "2": "commercial"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  },
+  "residential": {
+   "type": "recording",
+   "text": "Wedding inquiries can be made on our website. Goodbye."
+  },
+  "commercial": {
+   "type": "menu",
+   "prompt": "Corporate accounts. For an existing invoice, press 1. For our hours, press 2. To reach a manager, press 0.",
+   "options": {
+    "0": "hold",
+    "1": "billing",
+    "2": "hours"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  }
+ }
+}

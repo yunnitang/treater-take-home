@@ -1,0 +1,12 @@
+{
+ "id": "09_voicemail_a",
+ "kind": "voicemail",
+ "description": "voicemail",
+ "start": "vm",
+ "nodes": {
+  "vm": {
+   "type": "voicemail",
+   "greeting": "You have reached Hilltop Kitchen. Please leave a message after the tone."
+  }
+ }
+}

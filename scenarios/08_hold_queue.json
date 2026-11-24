@@ -1,0 +1,33 @@
+{
+ "id": "08_hold_queue",
+ "kind": "hold",
+ "description": "hold",
+ "start": "greet",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Golden Fork Eats.",
+    "answers": {
+     "services": "Mostly taco bars and BBQ buffets for offices.",
+     "area": "Mostly the east valley.",
+     "insurance": "Yes, we carry liability, I can send the certificate.",
+     "crews": "Probably three, maybe four."
+    },
+    "patience": 1
+   }
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 64896,
+   "announce": "Thank you for holding. Your call is important to us, please stay on the line.",
+   "announceEveryMs": 30000,
+   "then": "person"
+  },
+  "greet": {
+   "type": "recording",
+   "text": "Thank you for calling Golden Fork Eats. All of our team members are currently assisting other customers. Please hold.",
+   "then": "hold"
+  }
+ }
+}

@@ -1,0 +1,6 @@
+# Production call 2026-11-11_1437_menu (Larkspur vendor recruiting). Ended by far: end of menu path
+
+[0:04.9] DTMF  1
+[0:04.9] FAR   Harvest Table Kitchen. For a company directory, press star. For our hours, press 1. [cut off]
+[0:10.9] FAR   Our office is open Monday through Friday, seven to four. Thank you for calling Harvest Table Kitchen. Goodbye.
+[0:10.9]       -- far end hung up (end of menu path) --

@@ -1,0 +1,25 @@
+{
+ "id": "14_person_not_interested",
+ "kind": "human",
+ "description": "person",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Yeah, Pioneer Catering, how can I help you?",
+    "answers": {
+     "services": "Mediterranean mostly, buffet style and platters.",
+     "area": "We cover the east valley.",
+     "insurance": "Of course, insured and bonded.",
+     "crews": "Probably three, maybe four."
+    },
+    "quirks": [
+     "tell_me_more",
+     "not_interested"
+    ],
+    "patience": 2
+   }
+  }
+ }
+}

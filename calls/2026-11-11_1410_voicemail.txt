@@ -1,0 +1,9 @@
+# Production call 2026-11-11_1410_voicemail (Larkspur vendor recruiting). Ended by far: voicemail time limit
+
+[0:08.1] FAR   Hi, you've reached Mike at Willow Creek Catering Company. I can't take your call right now. Leave your name and number and I'll get back to you.
+[0:08.1] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:08.5] TONE  beep
+[0:25.5] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[0:42.7] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[1:00.0] AGENT Hi, this is Riley calling from Larkspur Events. We plan about four hundred corporate events a year, and we're adding local catering partners for next year. It's steady, recurring work, paid in thirty days. Is that something you'd be open to hearing about?
+[1:08.5]       -- far end hung up (voicemail time limit) --

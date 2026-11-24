@@ -1,0 +1,12 @@
+{
+ "id": "10_voicemail_b",
+ "kind": "voicemail",
+ "description": "voicemail",
+ "start": "vm",
+ "nodes": {
+  "vm": {
+   "type": "voicemail",
+   "greeting": "Hey, it's Joe with Lakeside Table. I'm out at an event right now. Leave me your name and number and I'll call you back."
+  }
+ }
+}

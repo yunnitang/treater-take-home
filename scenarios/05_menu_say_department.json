@@ -1,0 +1,56 @@
+{
+ "id": "05_menu_say_department",
+ "kind": "menu",
+ "description": "menu:say",
+ "start": "menu",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Harvest Table Events.",
+    "answers": {
+     "services": "Mostly corporate boxed lunches, some buffets.",
+     "area": "Mostly the north side and Evanston.",
+     "insurance": "Of course, insured and bonded.",
+     "crews": "Maybe ten staff, so two teams."
+    },
+    "quirks": [
+     "clarify_company",
+     "tell_me_more",
+     "call_later"
+    ],
+    "patience": 3
+   }
+  },
+  "hours": {
+   "type": "recording",
+   "text": "Our office is open Monday through Friday, seven to four. Thank you for calling Harvest Table Events. Goodbye."
+  },
+  "billing": {
+   "type": "recording",
+   "text": "For billing questions, please email accounts at our website. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 4316,
+   "announce": "Please hold while we connect your call.",
+   "then": "person"
+  },
+  "menu": {
+   "type": "menu",
+   "prompt": "Thanks for calling Harvest Table Events. In a few words, tell me what you're calling about. You can say things like scheduling, billing, or sales.",
+   "options": {},
+   "sayOptions": {
+    "sales": "hold",
+    "new business": "hold",
+    "speak with someone": "hold",
+    "representative": "hold",
+    "office": "hold",
+    "scheduling": "hours",
+    "billing": "billing"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  }
+ }
+}
