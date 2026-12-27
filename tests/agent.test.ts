@@ -31,6 +31,12 @@ describe("ivr", () => {
 });
 
 describe("nlu", () => {
+  it("recognises refusals and callback requests", () => {
+    assert.equal(nlu.intent("We're not interested, thanks."), "not_interested");
+    assert.equal(nlu.intent("Please don't call us again."), "not_interested");
+    assert.equal(nlu.intent("Can you call me back tomorrow morning?"), "call_later");
+    assert.equal(nlu.intent("Sorry, what's the company again?"), "clarify_company");
+  });
   it("extracts answers", () => {
     assert.ok(nlu.extract("insurance", "Yes, we carry liability."));
     assert.ok(nlu.extract("crews", "We've got three crews."));

@@ -1,15 +1,17 @@
 /**
  * The outbound call agent: decides what to say, when to listen, and how to get through phone menus.
  *
- * In production an LLM can handle free-form replies. Vendor-recruiting campaigns only use the scripted path, which is
- * what's here.
+ * Scripted path only. Key behaviours: never talk over menus/hold/voicemail,
+ * match menu options to the goal instead of pressing the first digit, keep
+ * talking through interruptions and transfers without repeating lines, and
+ * respect a clear no or callback request immediately.
  */
 import * as ivr from "./ivr.ts";
 import * as nlu from "./nlu.ts";
 import type { Agent, AgentAction, AgentEvent, Campaign } from "./types.ts";
 
-const SILENCE_HANGUP_MS = 8_000; // nothing heard for this long: assume the line is dead
-const REPROMPT_MS = 4_000; // waiting for an answer this long: ask again
+const REPROMPT_MS = 12_000; // one gentle re-ask, well after a person would normally answer
+const DEAD_AIR_MS = 60_000; // last resort in conversation only (not menus / hold / silence)
 
 type Mode = "connecting" | "menu" | "hold" | "conversation" | "voicemail" | "closing" | "done";
 
@@ -17,14 +19,19 @@ export class CallAgent implements Agent {
   private c: Campaign;
   private mode: Mode = "connecting";
   private speaking = false;
-  private lastSaid = "";
   private lastActivity = 0;
-  private step = -1; // -1 = pitch not yet given; 0..n-1 = question index; n = closing
-  private awaiting = false;
-  private interruptedLine: string | null = null;
+  private answered = new Set<string>();
+  private askedCurrent: string | null = null; // slot whose question is currently outstanding
+  private awaitingPitch = false;
+  private awaiting = false; // waiting for any answer (pitch or question)
+  private holding = false; // person said "hang on" / transferring: stay silent
+  private interrupted = false; // far end talked over us; next final is a continuation, not a repeat
+  private interruptedWasPitch = false;
+  private reprompted = false;
   private voicemailSaid = false;
   private fullMailbox = false;
   private probed = false; // silent-pickup probe sent
+  private clarified = false; // already gave a short "tell me more" answer once
   private attempted = new Map<string, Set<string>>(); // menu prompt -> digits already tried
   private menuSpokenFor = new Set<string>();
   slots: Record<string, string> = {};
@@ -65,7 +72,8 @@ export class CallAgent implements Agent {
         return [];
       case "interrupted":
         this.speaking = false;
-        this.interruptedLine = this.lastSaid;
+        this.interrupted = true;
+        this.interruptedWasPitch = this.awaitingPitch;
         return [];
       case "tick":
         return this.onTick(e.at);
@@ -77,7 +85,6 @@ export class CallAgent implements Agent {
 
   private say(text: string): AgentAction[] {
     this.speaking = true;
-    this.lastSaid = text;
     return [{ type: "say", text }];
   }
 
@@ -91,6 +98,7 @@ export class CallAgent implements Agent {
 
   private navigatePartial(menu: string): AgentAction[] {
     const digit = ivr.chooseOption(menu, this.c.menuGoals, this.attempted.get(menu) ?? []);
+    // chooseOption only returns a goal (or 0) match; a non-goal-only partial returns null.
     return digit ? this.tryPress(menu, digit) : [];
   }
 
@@ -118,16 +126,42 @@ export class CallAgent implements Agent {
     }
     // Menus, hold queues and silent pickups: never hang up or talk on silence.
     if (this.mode !== "conversation" && this.mode !== "closing") return [];
+    if (this.mode === "closing" || this.holding) return [];
     const quiet = at - this.lastActivity;
-    if (this.mode === "conversation" && this.awaiting && quiet >= REPROMPT_MS) {
+    if (this.awaiting && quiet >= REPROMPT_MS && !this.reprompted) {
+      this.reprompted = true;
       this.lastActivity = at;
-      return this.say(this.lastSaid);
+      if (this.awaitingPitch) return this.say("Are you open to hearing about catering partners for corporate events?");
+      const q = this.c.questions.find((x) => x.slot === this.askedCurrent);
+      return q ? this.say(q.text) : [];
     }
-    if (quiet >= SILENCE_HANGUP_MS) {
+    if (quiet >= DEAD_AIR_MS) {
       this.mode = "done";
       return [{ type: "hangup", reason: "no response" }];
     }
     return [];
+  }
+
+  /** Next unanswered question, or the closing when all four slots are answered. */
+  private nextLine(): AgentAction[] {
+    const q = this.c.questions.find((x) => !this.answered.has(x.slot));
+    this.awaiting = true;
+    this.reprompted = false;
+    if (!q) {
+      this.mode = "closing";
+      this.awaiting = false;
+      this.askedCurrent = null;
+      return this.say(this.c.closing);
+    }
+    this.askedCurrent = q.slot;
+    return this.say(`Got it, thanks! ${q.text}`);
+  }
+
+  private absorb(text: string): void {
+    for (const [slot, value] of Object.entries(nlu.extractAll(text))) {
+      this.answered.add(slot);
+      this.slots[slot] = value;
+    }
   }
 
   private onFinal(text: string): AgentAction[] {
@@ -139,14 +173,12 @@ export class CallAgent implements Agent {
 
     if (this.mode === "connecting" || this.mode === "menu") {
       if (ivr.isMenu(text)) return this.navigateFinal(text);
-      if (ivr.isVoicemail(text)) {
-        this.mode = "voicemail";
-        return [];
-      }
+      if (ivr.isVoicemail(text)) { this.mode = "voicemail"; return []; }
       if (ivr.isHold(text)) { this.mode = "hold"; return []; }
       if (ivr.isRecording(text)) { this.mode = "done"; return [{ type: "hangup", reason: "dead end" }]; }
+      // A person.
       this.mode = "conversation";
-      this.step = -1;
+      this.awaitingPitch = true;
       this.awaiting = true;
       return this.say(`${this.c.greeting} ${this.c.pitch}`);
     }
@@ -155,47 +187,69 @@ export class CallAgent implements Agent {
       if (ivr.isMenu(text)) return this.navigateFinal(text);
       if (ivr.isVoicemail(text)) { this.mode = "voicemail"; return []; }
       if (ivr.isHold(text) || ivr.isRecording(text)) return [];
-      // A person has reached us: pitch as if a fresh answer.
+      // A person has reached us (possibly after a transfer): no re-pitch.
       this.mode = "conversation";
-      this.step = -1;
-      this.awaiting = true;
-      return this.say(`${this.c.greeting} ${this.c.pitch}`);
+      this.holding = false;
+      this.awaitingPitch = false;
+      this.interrupted = false;
+      const before = this.answered.size;
+      this.absorb(text);
+      if (this.answered.size > before || this.askedCurrent) {
+        // An answer to the held question, or a volunteer: move on from what we know.
+        if (this.answered.size > before && this.askedCurrent) this.answered.add(this.askedCurrent);
+        return this.nextLine();
+      }
+      return this.nextLine();
     }
+
     if (this.mode === "closing") {
       this.mode = "done";
       return this.say(this.c.goodbye);
     }
     if (this.mode !== "conversation") return [];
 
-    if (this.interruptedLine) {
-      const line = this.interruptedLine;
-      this.interruptedLine = null;
-      return this.say(line);
+    // Conversation.
+    if (ivr.isHold(text)) { this.holding = true; return []; }
+    this.holding = false;
+
+    if (this.interrupted) {
+      const wasPitch = this.interruptedWasPitch;
+      this.interrupted = false;
+      this.interruptedWasPitch = false;
+      this.absorb(text);
+      // Never replay the interrupted line. A cut-off pitch just leads to the questions;
+      // a cut-off question is re-asked at most via the normal answer path below.
+      if (wasPitch) { this.awaitingPitch = false; this.awaiting = false; return this.nextLine(); }
     }
 
     const intent = nlu.intent(text);
-    if (intent === "clarify") return this.say(this.currentLine());
-
-    let prefix = "";
-    if (intent === "question") prefix = "Great question, I'm glad you asked. ";
-    if (this.step >= 0) {
-      const q = this.c.questions[this.step];
-      const value = nlu.extract(q.slot, text);
-      if (value === null) return this.say(prefix + q.text);
-      this.slots[q.slot] = value;
+    if (intent === "not_interested" || intent === "call_later") {
+      this.mode = "done";
+      return this.say(this.c.goodbye);
     }
-    this.step++;
-    if (this.step >= this.c.questions.length) {
-      this.mode = "closing";
-      this.awaiting = false;
-      return this.say(prefix + this.c.closing);
+    if (intent === "clarify_company") {
+      this.absorb(text);
+      return this.say(`Larkspur Events. ${this.c.questions.find((x) => !this.answered.has(x.slot))?.text ?? this.c.closing}`);
     }
-    return this.say(`${prefix}Got it, thanks! ${this.c.questions[this.step].text}`);
-  }
+    if (intent === "clarify") {
+      this.absorb(text);
+      if (this.clarified) return this.nextLine(); // don't repeat the same short answer twice
+      this.clarified = true;
+      return this.say(`Sure — we plan about four hundred corporate events a year and bring steady, recurring catering work, paid in thirty days. ${this.c.questions.find((x) => !this.answered.has(x.slot))?.text ?? this.c.closing}`);
+    }
+    if (intent === "question") {
+      this.absorb(text);
+      return this.nextLine();
+    }
 
-  private currentLine(): string {
-    if (this.step < 0) return `${this.c.greeting} ${this.c.pitch}`;
-    return this.c.questions[this.step].text;
+    // Ordinary answer: record anything volunteered, and credit the question we asked.
+    this.absorb(text);
+    if (this.awaitingPitch) {
+      this.awaitingPitch = false;
+      return this.nextLine();
+    }
+    if (this.askedCurrent) this.answered.add(this.askedCurrent);
+    return this.nextLine();
   }
 }
 
