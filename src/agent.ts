@@ -22,6 +22,8 @@ export class CallAgent implements Agent {
   private step = -1; // -1 = pitch not yet given; 0..n-1 = question index; n = closing
   private awaiting = false;
   private interruptedLine: string | null = null;
+  private attempted = new Map<string, Set<string>>(); // menu prompt -> digits already tried
+  private menuSpokenFor = new Set<string>();
   slots: Record<string, string> = {};
 
   constructor(campaign: Campaign) {
@@ -36,9 +38,9 @@ export class CallAgent implements Agent {
       case "speech":
         this.lastActivity = e.at;
         if (!e.final) {
-          // Act on menus as soon as we hear our option, so we don't wait through the whole prompt.
+          // Act on a partial only once a goal option is visible; never press the first digit blindly.
           if (this.mode === "connecting" || this.mode === "menu") {
-            if (ivr.isMenu(e.text)) return this.navigate(e.text);
+            if (ivr.isMenu(e.text)) return this.navigatePartial(e.text);
           }
           return [];
         }
@@ -69,10 +71,29 @@ export class CallAgent implements Agent {
     return [{ type: "say", text }];
   }
 
-  private navigate(menu: string): AgentAction[] {
+  private tryPress(prompt: string, digit: string): AgentAction[] {
+    let set = this.attempted.get(prompt);
+    if (!set) { set = new Set(); this.attempted.set(prompt, set); }
+    set.add(digit);
     this.mode = "menu";
-    const digit = ivr.chooseOption(menu, this.c.menuGoals);
-    return digit ? [{ type: "press", digits: digit }] : [];
+    return [{ type: "press", digits: digit }];
+  }
+
+  private navigatePartial(menu: string): AgentAction[] {
+    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.attempted.get(menu) ?? []);
+    return digit ? this.tryPress(menu, digit) : [];
+  }
+
+  private navigateFinal(menu: string): AgentAction[] {
+    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.attempted.get(menu) ?? []);
+    if (digit) return this.tryPress(menu, digit);
+    if (ivr.isVoiceMenu(menu) && !this.menuSpokenFor.has(menu)) {
+      this.menuSpokenFor.add(menu);
+      this.mode = "menu";
+      return this.say(ivr.chooseSayWord(menu, this.c.menuGoals));
+    }
+    this.mode = "menu"; // stay on the line: the menu will time out / go to hold
+    return [];
   }
 
   private onTick(at: number): AgentAction[] {
@@ -91,7 +112,7 @@ export class CallAgent implements Agent {
 
   private onFinal(text: string): AgentAction[] {
     if (this.mode === "connecting" || this.mode === "menu") {
-      if (ivr.isMenu(text)) return this.navigate(text);
+      if (ivr.isMenu(text)) return this.navigateFinal(text);
       if (ivr.isVoicemail(text)) {
         this.mode = "voicemail";
         return [];

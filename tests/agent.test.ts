@@ -20,6 +20,12 @@ describe("ivr", () => {
   it("detects a voicemail greeting", () => {
     assert.ok(ivr.isVoicemail("Please leave a message after the tone."));
   });
+  it("picks the goal option, not the first digit", () => {
+    assert.equal(ivr.chooseOption("For billing, press 2. To speak with the office, press 3.", campaign.menuGoals), "3");
+    assert.equal(ivr.chooseOption("For billing, press 2. For hours, press 4. Otherwise, please stay on the line.", campaign.menuGoals), null);
+    assert.equal(ivr.chooseOption("For all other calls, press 0 to reach an operator.", campaign.menuGoals), "0");
+    assert.equal(ivr.chooseOption("For sales, press two. For billing, press one.", campaign.menuGoals), "2");
+  });
 });
 
 describe("nlu", () => {
