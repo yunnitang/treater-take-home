@@ -41,6 +41,13 @@ describe("nlu", () => {
     assert.equal(nlu.intent("No."), "not_interested");
     assert.equal(nlu.intent("Nah, thanks."), "not_interested");
     assert.equal(nlu.intent("No, we do buffets."), "answer");
+    assert.equal(nlu.intent("Sometime in December we do a lot of office parties."), "answer");
+    assert.equal(nlu.intent("March is our busiest season, but we could do lunch."), "answer");
+    assert.equal(nlu.intent("Call me in January."), "call_later");
+    assert.equal(nlu.extract("crews", "We did drop-off catering for 500 people last year."), null);
+    assert.equal(nlu.extract("crews", "We do about 30 events a month."), null);
+    assert.equal(nlu.extract("crews", "We've got three crews."), "We've got three crews.");
+    assert.equal(nlu.extract("insurance", "What's your policy on late cancellations?"), null);
   });
   it("identifies an option by its label, stable across partial and final", () => {
     const partial = "For billing, press 2. To speak with the office, press 3.";
@@ -83,6 +90,42 @@ describe("agent", () => {
     assert.match(clarify[0].text, /partner packet/);
     const bye = say("Sounds good, thanks.", 3000);
     assert.match(bye[0].text, /Have a great day/);
+  });
+  it("silent-pickup probe includes the automated-assistant disclosure", () => {
+    const agent = createAgent(campaign);
+    agent.handle({ type: "connected", at: 0 });
+    const actions = agent.handle({ type: "tick", at: 3_500 });
+    assert.equal(actions[0].type, "say");
+    assert.match((actions[0] as { text: string }).text, /automated assistant/);
+  });
+  it("hangs up on a transfer that never returns", () => {
+    const agent = createAgent(campaign);
+    const turn = (text: string, at: number) => {
+      agent.handle({ type: "speech", at, text, final: true });
+      agent.handle({ type: "agent_done", at: at + 100 });
+    };
+    agent.handle({ type: "connected", at: 0 });
+    turn("Hello, Jamie speaking.", 1_000);
+    turn("Buffets and platters.", 2_000);
+    turn("Hang on, let me transfer you.", 3_000);
+    const actions = agent.handle({ type: "tick", at: 93_000 });
+    assert.deepEqual(actions, [{ type: "hangup", reason: "transfer timeout" }]);
+  });
+  it("says goodbye when the closing goes unanswered", () => {
+    const agent = createAgent(campaign);
+    const turn = (text: string, at: number) => {
+      agent.handle({ type: "speech", at, text, final: true });
+      agent.handle({ type: "agent_done", at: at + 100 });
+    };
+    agent.handle({ type: "connected", at: 0 });
+    turn("Hello, Jamie speaking.", 1_000);
+    turn("Buffets and platters.", 2_000);
+    turn("We cover Danvers and Peabody.", 3_000);
+    turn("Yes, we carry liability.", 4_000);
+    turn("Three crews.", 5_000); // -> closing, entered at 5_000
+    const actions = agent.handle({ type: "tick", at: 25_000 });
+    assert.equal(actions[0].type, "say");
+    assert.match((actions[0] as { text: string }).text, /Have a great day/);
   });
   it("completes a straightforward call", () => {
     const [s] = loadScenarios(new URL("../scenarios/01_person_basic.json", import.meta.url).pathname);

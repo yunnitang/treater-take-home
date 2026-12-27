@@ -1,7 +1,7 @@
 # Messages — Thursday 12 Nov 2026 (minute 0 = 1:00 PM ET)
 
 [0:05] **To: Jo Park (ops) — Slack DM**
-> Heads-up before the 1:30 load: I won't have a clean "go" on 2,000/day, but I do have the two files for the 2:00 PM batch. Please load them as soon as they're in `out/` — `do_not_call.csv` (190 vendors) and `callbacks.csv` (109 vendors). They're built from the last two weeks of transcripts, not the labeler's `outcome` field, which is missing a lot of "no"s and voicemails. I have a note for you in a minute on why the retry logic needs a fix to go with them.
+> Heads-up before the 1:30 load: I won't have a clean "go" on 2,000/day, but I do have the two files for the 2:00 PM batch. Please load them as soon as they're in `out/` — `do_not_call.csv` (187 vendors) and `callbacks.csv` (105 vendors). They're built from the last two weeks of transcripts, not the labeler's `outcome` field, which is missing a lot of "no"s and voicemails. I have a note for you in a minute on why the retry logic needs a fix to go with them.
 
 [0:12] **To: Morgan Reyes (Larkspur) — email**
 > Quick update ahead of EOD: I'm fixing the agent issues you flagged and I've built the suppression/callback lists for today's batch, but I can't sign off on 2,000 calls/day starting Monday. The blocker isn't the agent — it's the numbers we'd call from. Larkspur has four caller IDs and carriers flag numbers over ~150 calls/day; four numbers cap out around 600 compliant calls/day, and a new number takes ~10 business days to register. I'll have a concrete ramp plan and a safe volume for Monday by end of day, and I want to walk through it with you before Friday EOD. The short version: hold at current volume Monday, and we scale as the new numbers come online.
@@ -18,7 +18,7 @@
 [1:05] **To: Morgan Reyes (Larkspur) — email (EOD update)**
 > End-of-day summary, as promised:
 > - **Agent fixes shipped and tested:** it no longer presses the first menu digit, talks over hold queues, re-says the pitch when interrupted or asked to explain, or re-asks answers people already volunteered. It respects a clear no / call-back request immediately, and only leaves one voicemail, after the tone. Local eval went from 22.7 to 100 on the 14 scenarios we have.
-> - **Today's batch:** 190 vendors suppressed and 109 held for a callback date, from transcript review.
+> - **Today's batch:** 187 vendors suppressed and 105 held for a callback date, from transcript review.
 > - **Monday:** please stay at ~300 calls/day. Four caller IDs cannot support more compliantly.
 > - **Ramp:** I'm ordering the additional caller IDs now (minimum 14 numbers for 2,000/day at the 150/day cap, more for headroom), fixing the dialer's retry/attempt counting, and proposing a staged ramp with quality gates. Happy to meet Friday to agree the plan.
 > Thanks for flagging the issues — the vendors who finished the call were great, and these fixes are aimed at the ones who didn't.

@@ -4,7 +4,12 @@ export type Intent = "clarify_company" | "clarify" | "not_interested" | "call_la
 
 const CLARIFY = /\b(sorry|what|who|come again|say that again|tell me more|go on|keep going|more about|again)\b/;
 const NOT_INTERESTED = /^(?:\s*(?:no[.!]?|nah\b[^.?!]*[.!]?)\s*$|\b(?:not interested|no thanks|no thank you|we'?re all set|not looking|hard no|stop calling|don'?t call|do not call|remove (?:us|me)|take us off|not for us|we'?ll pass|gonna pass|i'?m not interested|we'?re not interested)\b|\bno\b.*\b(?:stop|bye|don'?t call|remove)\b)/i;
-const CALL_LATER = /\b(call (me )?back|bad time|try (me )?(again )?(tomorrow|monday|tuesday|wednesday|thursday|friday|next|in)|tomorrow|next week|two weeks|a fortnight|fortnight|in the spring|after the holidays|next month|january|march|sometime|later today|this evening)\b/i;
+// Hard callback requests/deferrals, and soft ones (month / "sometime") that
+// only count with request language — otherwise ordinary answers like
+// "March is our busiest season" read as call-later requests.
+const CALL_LATER = /\b(call (me )?back|bad time|try (me )?(again )?(tomorrow|monday|tuesday|wednesday|thursday|friday|next|in)|tomorrow|next week|two weeks|a fortnight|fortnight|later today|this evening)\b/i;
+const CALL_LATER_SOFT = /\b(in the spring|after the holidays|next month|january|march|sometime)\b/i;
+const CALL_LATER_GATE = /\b(call|try|after|decide|not making|ring|hit me|booked through)\b/i;
 
 export function intent(text: string): Intent {
   const t = text.toLowerCase();
@@ -12,7 +17,7 @@ export function intent(text: string): Intent {
   // An explicit stop / remove wins over a callback phrase ("don't call back").
   if (/\b(stop calling|don'?t call|do not call|remove (us|me)|take us off|quit dialing|never be interested)\b/.test(t)) return "not_interested";
   if (NOT_INTERESTED.test(t)) return "not_interested";
-  if (CALL_LATER.test(t)) return "call_later";
+  if (CALL_LATER.test(t) || (CALL_LATER_SOFT.test(t) && CALL_LATER_GATE.test(t))) return "call_later";
   if (CLARIFY.test(t) && t.includes("?")) return "clarify";
   if (CLARIFY.test(t) && /tell me more|go on|keep going|more about/.test(t)) return "clarify";
   if (t.trim().endsWith("?")) return "question";
@@ -24,8 +29,10 @@ export const CALL_LATER_RE = CALL_LATER;
 
 const SLOT_PATTERNS: Record<string, RegExp> = {
   services: /\b(lunch\w*|buffets?|plated|bbq|barbecue|tacos?|sandwich\w*|salads?|platters?|bartend\w*|dinners?|drop-?off|mediterranean|italian|mexican|tex-mex|charcuterie|family style|grill|lobster|ziti|deli|subs?)\b/i,
-  insurance: /\b(insur\w*|liability|covered|coi|bonded|insured|policy)\b/i,
-  crews: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a couple|a few|several)\b[^.?!]{0,30}\b(crews?|teams?|trucks?|vans?|guys|staff|people|events|servers?)\b|\b(crews?|teams?)\b/i,
+  // No bare "policy": a question about *their* policy is not an insurance answer.
+  insurance: /\b(insur\w*|liability|covered|coi|bonded|insured)\b/i,
+  // No people/events/guy headcounts: "500 people" is a service volume, not a crew count.
+  crews: /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a couple|a few|several)\b[^.?!]{0,30}\b(crews?|teams?|trucks?|vans?|staff)\b|\b(crews?|teams?)\b/i,
 };
 
 function isArea(text: string): boolean {

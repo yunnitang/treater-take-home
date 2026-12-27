@@ -12,6 +12,9 @@ import type { Agent, AgentAction, AgentEvent, Campaign } from "./types.ts";
 
 const REPROMPT_MS = 12_000; // one gentle re-ask, well after a person would normally answer
 const DEAD_AIR_MS = 60_000; // last resort in conversation only (not menus / hold / silence)
+const HOLD_TIMEOUT_MS = 180_000; // a hold queue that never connects must not occupy the line forever
+const TRANSFER_TIMEOUT_MS = 90_000; // a transfer to a dead/silent line must not hang forever
+const CLOSING_TIMEOUT_MS = 20_000; // silence after the closing: say goodbye instead of waiting
 
 type Mode = "connecting" | "menu" | "hold" | "conversation" | "voicemail" | "closing" | "done";
 
@@ -32,6 +35,10 @@ export class CallAgent implements Agent {
   private fullMailbox = false;
   private probed = false; // silent-pickup probe sent
   private clarified = false; // already gave a short "tell me more" answer once
+  private lastEventAt = 0;
+  private holdSince: number | null = null;
+  private holdingSince: number | null = null;
+  private closingSince: number | null = null;
   private attempted: { digit: string; label: string }[] = []; // digits already tried, keyed by option label
   private menuSpokenFor = new Map<string, Set<string>>(); // voice-menu prompt -> words already said
   slots: Record<string, string> = {};
@@ -41,6 +48,7 @@ export class CallAgent implements Agent {
   }
 
   handle(e: AgentEvent): AgentAction[] {
+    this.lastEventAt = e.at;
     switch (e.type) {
       case "connected":
         this.lastActivity = e.at;
@@ -52,7 +60,7 @@ export class CallAgent implements Agent {
           if (this.mode === "connecting" || this.mode === "menu") {
             if (ivr.isVoicemail(e.text)) { this.mode = "voicemail"; return []; }
             if (ivr.isMenu(e.text)) return this.navigatePartial(e.text);
-            if (ivr.isHold(e.text)) { this.mode = "hold"; return []; }
+            if (ivr.isHold(e.text)) { this.mode = "hold"; this.holdSince = e.at; return []; }
           }
           return [];
         }
@@ -125,13 +133,25 @@ export class CallAgent implements Agent {
 
   private onTick(at: number): AgentAction[] {
     if (this.speaking || this.mode === "done" || this.mode === "voicemail") return [];
+    if (this.mode === "hold" && this.holdSince !== null && at - this.holdSince >= HOLD_TIMEOUT_MS) {
+      this.mode = "done";
+      return [{ type: "hangup", reason: "hold timeout" }];
+    }
+    if (this.holding && this.holdingSince !== null && at - this.holdingSince >= TRANSFER_TIMEOUT_MS) {
+      this.mode = "done";
+      return [{ type: "hangup", reason: "transfer timeout" }];
+    }
+    if (this.mode === "closing" && this.closingSince !== null && at - this.closingSince >= CLOSING_TIMEOUT_MS) {
+      this.mode = "done";
+      return this.say(this.c.goodbye);
+    }
     if (this.mode === "connecting" && !this.probed && at - this.lastActivity >= 3_500) {
       // Silent pickup: nobody speaks until the agent does, and the line drops
       // after a few seconds of silence. Probe with a short greeting; a menu,
       // voicemail or hold will have spoken (and reset lastActivity) by then.
       this.probed = true;
       this.lastActivity = at;
-      return this.say(`Hello, this is Riley from ${this.c.company}.`);
+      return this.say(`Hello, this is Riley, an automated assistant from ${this.c.company}.`);
     }
     // Menus, hold queues and silent pickups: never hang up or talk on silence.
     if (this.mode !== "conversation" && this.mode !== "closing") return [];
@@ -158,6 +178,7 @@ export class CallAgent implements Agent {
     this.reprompted = false;
     if (!q) {
       this.mode = "closing";
+      this.closingSince = this.lastEventAt;
       this.awaiting = false;
       this.askedCurrent = null;
       return this.say(this.c.closing);
@@ -171,6 +192,7 @@ export class CallAgent implements Agent {
     const q = this.c.questions.find((x) => !this.answered.has(x.slot));
     if (!q) {
       this.mode = "closing";
+      this.closingSince = this.lastEventAt;
       this.awaiting = false;
       this.askedCurrent = null;
       return this.say(prefix + this.c.closing);
@@ -181,11 +203,22 @@ export class CallAgent implements Agent {
     return this.say(prefix + q.text);
   }
 
-  private absorb(text: string): void {
+  private absorb(text: string, excludeSlot?: string | null): void {
     for (const [slot, value] of Object.entries(nlu.extractAll(text))) {
+      if (slot === excludeSlot) continue;
       this.answered.add(slot);
       this.slots[slot] = value;
     }
+  }
+
+  /** Absorb volunteered answers without ever skipping a question we must ask.
+   *  Questions absorb nothing (a question is not an answer); while a question
+   *  is outstanding, only slots other than that question's are absorbed —
+   *  the question itself is credited by the ordinary-answer branch. */
+  private absorbFor(intent: string, text: string): void {
+    if (intent === "question") return;
+    if (!this.awaitingPitch && this.askedCurrent) this.absorb(text, this.askedCurrent);
+    else this.absorb(text);
   }
 
   private onFinal(text: string): AgentAction[] {
@@ -198,7 +231,7 @@ export class CallAgent implements Agent {
     if (this.mode === "connecting" || this.mode === "menu") {
       if (ivr.isMenu(text)) return this.navigateFinal(text);
       if (ivr.isVoicemail(text)) { this.mode = "voicemail"; return []; }
-      if (ivr.isHold(text)) { this.mode = "hold"; return []; }
+      if (ivr.isHold(text)) { this.mode = "hold"; this.holdSince = this.lastEventAt; return []; }
       if (ivr.isRecording(text)) { this.mode = "done"; return [{ type: "hangup", reason: "dead end" }]; }
       // A person.
       this.mode = "conversation";
@@ -213,6 +246,7 @@ export class CallAgent implements Agent {
       if (ivr.isHold(text) || ivr.isRecording(text)) return [];
       // A person has reached us (possibly after a transfer): no re-pitch.
       this.mode = "conversation";
+      this.holdSince = null;
       this.holding = false;
       this.awaitingPitch = false;
       this.interrupted = false;
@@ -233,8 +267,9 @@ export class CallAgent implements Agent {
     if (this.mode !== "conversation") return [];
 
     // Conversation.
-    if (ivr.isHold(text)) { this.holding = true; return []; }
+    if (ivr.isHold(text)) { this.holding = true; this.holdingSince = this.lastEventAt; return []; }
     this.holding = false;
+    this.holdingSince = null;
 
     if (this.interrupted) {
       const wasPitch = this.interruptedWasPitch;
@@ -252,22 +287,21 @@ export class CallAgent implements Agent {
       return this.say(this.c.goodbye);
     }
     if (intent === "clarify_company") {
-      this.absorb(text);
+      this.absorbFor(intent, text);
       return this.clarifyReply("Larkspur Events. ");
     }
     if (intent === "clarify") {
-      this.absorb(text);
+      this.absorbFor(intent, text);
       if (this.clarified) return this.nextLine(); // don't repeat the same short answer twice
       this.clarified = true;
       return this.clarifyReply("Sure — we plan about four hundred corporate events a year and bring steady, recurring catering work, paid in thirty days. ");
     }
     if (intent === "question") {
-      this.absorb(text);
       return this.nextLine();
     }
 
     // Ordinary answer: record anything volunteered, and credit the question we asked.
-    this.absorb(text);
+    this.absorbFor(intent, text);
     if (this.awaitingPitch) {
       this.awaitingPitch = false;
       return this.nextLine();

@@ -1,0 +1,21 @@
+{
+ "id": "e13_headcount_not_crews",
+ "kind": "human",
+ "description": "services answer mentions 500 people; crews question must still be asked",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "We did drop-off catering for 500 people last year.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2
+   }
+  }
+ }
+}

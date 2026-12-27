@@ -10,7 +10,7 @@
 
 ## What changes, in order
 
-1. **Now (Thu/Fri):** order 18–20 caller IDs; ship the agent fixes; load today's DNC/callback files; fix retry/attempt counting; add disclosure (done in `campaign.json`).
+1. **Now (Thu/Fri):** order 18–20 caller IDs; ship the agent fixes (done — including hold/transfer/closing timeouts and disclosure in `campaign.json`); load today's DNC/callback files; fix retry/attempt counting.
 2. **Staged ramp, gated:** 300 → 600 (only once short-call rate and answer rate hold) → 1,000 → 2,000, each step held ≥2 business days. Gate each step on: answer rate per caller ID, "Spam Likely" reports, repeat/re-ask rate, annoyed-hangup rate, and suppression lag. Trunk capacity (20 lines) is probably not binding at the mean (~2 concurrent at 2,000/day over 8 h), but load-test with a hold-heavy mix before trusting it — hold queues occupy lines for a minute+.
 3. **Quality control:** 100% automated checks (repeats, re-asks, spoke-on-hold, spoke-before-tone, respected-no) on every call, plus a human listen sample (5% at 600/day, 2% at 2,000/day) with a named owner. Post-call labelling moves to a transcript-based classifier with human review of a sample — never `outcome` alone again.
 

@@ -1,0 +1,31 @@
+{
+ "id": "e14_hold_timeout",
+ "kind": "hold",
+ "description": "hold queue never connects; agent must hang up on the hold timeout instead of waiting to the call limit",
+ "start": "greet",
+ "nodes": {
+  "greet": {
+   "type": "recording",
+   "text": "Thank you for calling. All team members are assisting other customers. Please hold.",
+   "then": "hold"
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 400000,
+   "announce": "Thank you for holding. Please stay on the line.",
+   "then": "person"
+  },
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    }
+   }
+  }
+ }
+}
