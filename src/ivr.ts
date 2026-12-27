@@ -17,7 +17,22 @@ export function isMenu(text: string): boolean {
 /** True if this sounds like a voicemail greeting. */
 export function isVoicemail(text: string): boolean {
   const t = text.toLowerCase();
-  return /leave (me )?a message/.test(t) && /\b(tone|beep)\b/.test(t);
+  return /leave (a |your )?(message|name)/.test(t)
+    || /voicemail|mailbox/.test(t)
+    || /can'?t take your call|unable to take your call/.test(t)
+    || /leave (me )?a message/.test(t) && /\b(tone|beep)\b/.test(t)
+    || /out at an event.*leave|leave.*call (you|us) back/.test(t);
+}
+
+/** True if the far end says to hold / wait, or is transferring us. */
+export function isHold(text: string): boolean {
+  return /please hold|stay on the line|all of our team|your call is important|hang on|let me transfer|transfer you|check with my/i.test(text);
+}
+
+/** True if this is a dead-end recording (hours / billing / web-only), not a person. */
+export function isRecording(text: string): boolean {
+  return /please email|our office is open|wedding inquiries can be made/i.test(text)
+    || (/goodbye/i.test(text) && /hours|billing|wedding|email|inquiries/i.test(text));
 }
 
 interface Option { digit: string; score: number; }

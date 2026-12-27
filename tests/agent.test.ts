@@ -19,6 +19,8 @@ describe("ivr", () => {
   });
   it("detects a voicemail greeting", () => {
     assert.ok(ivr.isVoicemail("Please leave a message after the tone."));
+    assert.ok(ivr.isVoicemail("I'm out at an event right now. Leave me your name and number and I'll call you back."));
+    assert.ok(ivr.isVoicemail("I can't take your call right now. Leave your name and number."));
   });
   it("picks the goal option, not the first digit", () => {
     assert.equal(ivr.chooseOption("For billing, press 2. To speak with the office, press 3.", campaign.menuGoals), "3");

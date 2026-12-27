@@ -11,7 +11,7 @@ import type { Agent, AgentAction, AgentEvent, Campaign } from "./types.ts";
 const SILENCE_HANGUP_MS = 8_000; // nothing heard for this long: assume the line is dead
 const REPROMPT_MS = 4_000; // waiting for an answer this long: ask again
 
-type Mode = "connecting" | "menu" | "conversation" | "voicemail" | "closing" | "done";
+type Mode = "connecting" | "menu" | "hold" | "conversation" | "voicemail" | "closing" | "done";
 
 export class CallAgent implements Agent {
   private c: Campaign;
@@ -22,6 +22,8 @@ export class CallAgent implements Agent {
   private step = -1; // -1 = pitch not yet given; 0..n-1 = question index; n = closing
   private awaiting = false;
   private interruptedLine: string | null = null;
+  private voicemailSaid = false;
+  private fullMailbox = false;
   private attempted = new Map<string, Set<string>>(); // menu prompt -> digits already tried
   private menuSpokenFor = new Set<string>();
   slots: Record<string, string> = {};
@@ -40,13 +42,20 @@ export class CallAgent implements Agent {
         if (!e.final) {
           // Act on a partial only once a goal option is visible; never press the first digit blindly.
           if (this.mode === "connecting" || this.mode === "menu") {
+            if (ivr.isVoicemail(e.text)) { this.mode = "voicemail"; return []; }
             if (ivr.isMenu(e.text)) return this.navigatePartial(e.text);
+            if (ivr.isHold(e.text)) { this.mode = "hold"; return []; }
           }
           return [];
         }
         return this.onFinal(e.text);
       case "tone":
-        if (this.mode === "voicemail") return this.say(this.c.voicemail);
+        // Only ever talk into voicemail, and only after the tone, exactly once.
+        if ((this.mode === "voicemail" || this.mode === "connecting" || this.mode === "menu") && !this.fullMailbox && !this.voicemailSaid) {
+          this.mode = "voicemail";
+          this.voicemailSaid = true;
+          return this.say(this.c.voicemail);
+        }
         return [];
       case "agent_done":
         this.speaking = false;
@@ -97,7 +106,9 @@ export class CallAgent implements Agent {
   }
 
   private onTick(at: number): AgentAction[] {
-    if (this.speaking || this.mode === "done") return [];
+    if (this.speaking || this.mode === "done" || this.mode === "voicemail") return [];
+    // Menus, hold queues and silent pickups: never hang up or talk on silence.
+    if (this.mode !== "conversation" && this.mode !== "closing") return [];
     const quiet = at - this.lastActivity;
     if (this.mode === "conversation" && this.awaiting && quiet >= REPROMPT_MS) {
       this.lastActivity = at;
@@ -111,12 +122,31 @@ export class CallAgent implements Agent {
   }
 
   private onFinal(text: string): AgentAction[] {
+    if (/mailbox is full/i.test(text)) {
+      this.fullMailbox = true;
+      this.mode = "done";
+      return [{ type: "hangup", reason: "mailbox full" }];
+    }
+
     if (this.mode === "connecting" || this.mode === "menu") {
       if (ivr.isMenu(text)) return this.navigateFinal(text);
       if (ivr.isVoicemail(text)) {
         this.mode = "voicemail";
         return [];
       }
+      if (ivr.isHold(text)) { this.mode = "hold"; return []; }
+      if (ivr.isRecording(text)) { this.mode = "done"; return [{ type: "hangup", reason: "dead end" }]; }
+      this.mode = "conversation";
+      this.step = -1;
+      this.awaiting = true;
+      return this.say(`${this.c.greeting} ${this.c.pitch}`);
+    }
+
+    if (this.mode === "hold") {
+      if (ivr.isMenu(text)) return this.navigateFinal(text);
+      if (ivr.isVoicemail(text)) { this.mode = "voicemail"; return []; }
+      if (ivr.isHold(text) || ivr.isRecording(text)) return [];
+      // A person has reached us: pitch as if a fresh answer.
       this.mode = "conversation";
       this.step = -1;
       this.awaiting = true;
