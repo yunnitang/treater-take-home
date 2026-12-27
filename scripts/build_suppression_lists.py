@@ -8,7 +8,7 @@ an explicit stop / clear no in ANY call suppresses the vendor).
 
 Run: python3 scripts/build_suppression_lists.py
 """
-import csv, json, re
+import csv, json, os, re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -136,9 +136,9 @@ for vid, cs in by_vendor.items():
         break
 
 def clamp(d):
-    return d if d >= date(2026, 11, 13) else date(2026, 11, 13)
+    earliest = TODAY + timedelta(days=1)
+    return d if d >= earliest else earliest
 
-import os
 os.makedirs("out", exist_ok=True)
 with open("out/do_not_call.csv", "w", newline="") as f:
     w = csv.writer(f); w.writerow(["vendor_id", "reason"])
