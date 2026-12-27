@@ -24,6 +24,7 @@ export class CallAgent implements Agent {
   private interruptedLine: string | null = null;
   private voicemailSaid = false;
   private fullMailbox = false;
+  private probed = false; // silent-pickup probe sent
   private attempted = new Map<string, Set<string>>(); // menu prompt -> digits already tried
   private menuSpokenFor = new Set<string>();
   slots: Record<string, string> = {};
@@ -107,6 +108,14 @@ export class CallAgent implements Agent {
 
   private onTick(at: number): AgentAction[] {
     if (this.speaking || this.mode === "done" || this.mode === "voicemail") return [];
+    if (this.mode === "connecting" && !this.probed && at - this.lastActivity >= 4_500) {
+      // Silent pickup: nobody speaks until the agent does, and the line drops
+      // after a few seconds of silence. Probe with a short greeting; a menu,
+      // voicemail or hold will have spoken (and reset lastActivity) by then.
+      this.probed = true;
+      this.lastActivity = at;
+      return this.say(`Hello, this is Riley from ${this.c.company}.`);
+    }
     // Menus, hold queues and silent pickups: never hang up or talk on silence.
     if (this.mode !== "conversation" && this.mode !== "closing") return [];
     const quiet = at - this.lastActivity;
