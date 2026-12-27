@@ -5,7 +5,7 @@ const WORD_NUMBERS: Record<string, string> = {
   star: "*", pound: "#", to: "2", // "press to" is a common mis-transcription of "press two"
 };
 
-const NEGATIVE = /\b(billing|hours?|directions?|order status|employment|wedding|residential|directory|spanish|español|invoice)\b/i;
+const NEGATIVE = /\b(billing|hours?|directions?|order status|employment|weddings?|residential|directory|spanish|español|invoices?)\b/i;
 const SYNONYMS = ["operator", "manager", "owner", "office", "sales", "estimates", "estimate", "front desk", "representative", "speak with someone", "speak with", "new business", "corporate"];
 
 /** True if this sounds like an automated phone menu. */
@@ -55,7 +55,9 @@ export function scoreOptions(menu: string, goals: string[]): Option[] {
     const postEnd = i + 1 < matches.length ? matches[i + 1].index! : menu.length;
     const post = menu.slice(m.index + m[0].length, postEnd).toLowerCase();
     let score = scoreText(label);
-    if (score <= 0) score += scoreText(post);
+    // Post-digit words count only when the label is neutral — a negative
+    // label (weddings, billing) must not be rescued by the next option's label.
+    if (score === 0) score += scoreText(post);
     if (digit === "0") score += 4; // operator fallback
     if (digit === "*") score -= 10;
     return { digit, score };
@@ -74,17 +76,34 @@ export function chooseOption(menu: string, goals: string[], exclude: Iterable<st
   return null;
 }
 
+/** The label preceding "press N" for the given digit, e.g. "For sales, " — stable across partial and final transcripts. */
+export function pressLabel(menu: string, digit: string): string {
+  const matches = [...menu.matchAll(/\bpress\s+(\d+|one|two|three|four|five|six|seven|eight|nine|zero|star|pound|to)\b/gi)];
+  for (let i = 0; i < matches.length; i++) {
+    const d = /^\d/.test(matches[i][1]) ? matches[i][1] : (WORD_NUMBERS[matches[i][1].toLowerCase()] ?? matches[i][1]);
+    if (d === digit) {
+      const start = i === 0 ? 0 : matches[i - 1].index! + matches[i - 1][0].length;
+      return menu.slice(start, matches[i].index).trim().toLowerCase();
+    }
+  }
+  return "";
+}
+
 /** True if this is a voice (say-it) menu with no press options. */
 export function isVoiceMenu(text: string): boolean {
   return !/\bpress\s+\d/i.test(text) && /tell me what you'?re calling about|in a few words|you can say things like/i.test(text);
 }
 
-/** Best word to say to a voice menu, preferring a goal phrase the prompt itself mentions. */
-export function chooseSayWord(menu: string, goals: string[]): string {
+/** Best word to say to a voice menu, preferring a goal phrase the prompt itself mentions.
+ *  `exclude` lets a repeated prompt be answered with the next candidate instead of the same word. */
+export function chooseSayWord(menu: string, goals: string[], exclude: Iterable<string> = []): string | null {
   const lower = menu.toLowerCase();
-  for (const g of goals) if (g && lower.includes(g.toLowerCase())) return g;
-  for (const g of ["new business", "sales", "office", "manager", "operator", "representative"]) {
-    if (lower.includes(g)) return g;
-  }
-  return "sales";
+  const excluded = new Set([...exclude].map((w) => w.toLowerCase()));
+  const candidates = [
+    ...goals.filter((g) => g && lower.includes(g.toLowerCase())),
+    "new business", // recruiting pitch: first fallback after prompt-mentioned words
+    ...goals,
+    "sales", "office", "manager", "operator", "representative",
+  ].filter((g, i, a) => g && a.indexOf(g) === i);
+  return candidates.find((g) => !excluded.has(g.toLowerCase())) ?? null;
 }

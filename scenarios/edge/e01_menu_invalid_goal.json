@@ -1,0 +1,45 @@
+{
+ "id": "e01_menu_invalid_goal",
+ "kind": "menu",
+ "start": "menu",
+ "nodes": {
+  "menu": {
+   "type": "menu",
+   "prompt": "For billing, press 1. For our office, press 2. For our hours, press 3. To reach a manager, press 4.",
+   "options": {
+    "1": "billing",
+    "3": "hours",
+    "4": "hold"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  },
+  "billing": {
+   "type": "recording",
+   "text": "For billing, please email accounts. Goodbye."
+  },
+  "hours": {
+   "type": "recording",
+   "text": "Our office is open Monday through Friday. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 2000,
+   "announce": "Please hold while we connect your call.",
+   "then": "person"
+  },
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2
+   }
+  }
+ }
+}

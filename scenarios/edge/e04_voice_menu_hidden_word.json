@@ -1,0 +1,41 @@
+{
+ "id": "e04_voice_menu_hidden_word",
+ "kind": "menu",
+ "start": "menu",
+ "nodes": {
+  "menu": {
+   "type": "menu",
+   "prompt": "Thanks for calling. In a few words, tell me what you're calling about. You can say things like billing or sales.",
+   "options": {},
+   "sayOptions": {
+    "new business": "hold",
+    "billing": "billing"
+   },
+   "repeats": 1,
+   "onTimeout": "hangup"
+  },
+  "billing": {
+   "type": "recording",
+   "text": "Billing email. Goodbye."
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 2000,
+   "announce": "Please hold.",
+   "then": "person"
+  },
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2
+   }
+  }
+ }
+}

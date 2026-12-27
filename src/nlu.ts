@@ -3,8 +3,7 @@
 export type Intent = "clarify_company" | "clarify" | "not_interested" | "call_later" | "question" | "answer";
 
 const CLARIFY = /\b(sorry|what|who|come again|say that again|tell me more|go on|keep going|more about|again)\b/;
-const NOT_INTERESTED = /\b(not interested|no thanks|no thank you|we'?re all set|not looking|hard no|stop calling|don'?t call|do not call|remove (us|me)|take us off|not for us|we'?ll pass|gonna pass|i'?m not interested|we'?re not interested)\b/i
-  || /\bno\b.*\b(stop|bye|don'?t call|remove)\b/i;
+const NOT_INTERESTED = /^(?:\s*(?:no[.!]?|nah\b[^.?!]*[.!]?)\s*$|\b(?:not interested|no thanks|no thank you|we'?re all set|not looking|hard no|stop calling|don'?t call|do not call|remove (?:us|me)|take us off|not for us|we'?ll pass|gonna pass|i'?m not interested|we'?re not interested)\b|\bno\b.*\b(?:stop|bye|don'?t call|remove)\b)/i;
 const CALL_LATER = /\b(call (me )?back|bad time|try (me )?(again )?(tomorrow|monday|tuesday|wednesday|thursday|friday|next|in)|tomorrow|next week|two weeks|a fortnight|fortnight|in the spring|after the holidays|next month|january|march|sometime|later today|this evening)\b/i;
 
 export function intent(text: string): Intent {
@@ -30,7 +29,7 @@ const SLOT_PATTERNS: Record<string, RegExp> = {
 };
 
 function isArea(text: string): boolean {
-  if (/\b(cover|county|towns?|downtown|cities?|metro|valley|north|south|east|west|within|side)\b/i.test(text)) return true;
+  if (/\b(cover|county|towns?|downtown|cities?|metro|valley|north|south|east|west|within)\b/i.test(text)) return true;
   if (/\bspeaking\b|this is [A-Z]/i.test(text)) return false; // a greeting, not an area
   // A list of capitalized place names, e.g. "Mostly Danvers and Peabody."
   // (Adjacent capitalized words at the start are a company name, not towns.)

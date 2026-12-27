@@ -17,7 +17,6 @@ V00517,not_interested
 V00535,stop_requested
 V00552,wrong_number_or_not_catering
 V00575,stop_requested
-V00636,wrong_number_or_not_catering
 V00685,not_interested
 V00688,not_interested
 V00689,stop_requested
@@ -82,7 +81,6 @@ V02302,not_interested
 V02319,wrong_number_or_not_catering
 V02356,not_interested
 V02357,stop_requested
-V02369,wrong_number_or_not_catering
 V02390,wrong_number_or_not_catering
 V02405,not_interested
 V02415,stop_requested
@@ -174,7 +172,6 @@ V05000,not_interested
 V05028,not_interested
 V05046,not_interested
 V05057,stop_requested
-V05115,wrong_number_or_not_catering
 V05124,not_interested
 V05169,not_interested
 V05171,stop_requested

@@ -1,0 +1,24 @@
+{
+ "id": "e10_hold_on_first",
+ "kind": "human",
+ "start": "person",
+ "nodes": {
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2,
+    "holdOn": {
+     "slot": "services",
+     "ms": 12000
+    }
+   }
+  }
+ }
+}

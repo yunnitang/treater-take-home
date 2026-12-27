@@ -1,0 +1,32 @@
+{
+ "id": "e08_hold_sparse_announce",
+ "kind": "hold",
+ "start": "greet",
+ "nodes": {
+  "greet": {
+   "type": "recording",
+   "text": "Thank you for calling. All team members are assisting other customers. Please hold.",
+   "then": "hold"
+  },
+  "hold": {
+   "type": "hold",
+   "ms": 65000,
+   "announce": "Thank you for holding. Please stay on the line.",
+   "announceEveryMs": 60000,
+   "then": "person"
+  },
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2
+   }
+  }
+ }
+}

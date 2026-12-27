@@ -48,7 +48,7 @@ WRONG = re.compile(
     r"we went out of business|business is closed|we'?re closed|dissolved the llc|closed up when i retired|"
     r"this number used to be|old number|same phone number, i know|personal line|this is my house|"
     r"we'?re a (smoothie bar|coffee cart|event rental|meal prep|dance studio|funeral home|bar\b|bakery|"
-    r"sit-down restaurant|deli in|taqueria|pizza|restaurant)", re.I)
+    r"sit-down restaurant|deli in)", re.I)
 
 def dnc_reason(texts):
     joined = " ".join(texts)
@@ -70,7 +70,11 @@ def parse_callback(texts, d):
         return date(2026, 11, 30)
     if "first week of march" in t or "early march" in t or "march" in t:
         return date(2027, 3, 1)
-    if "january" in t or "after new year" in t or "new year" in t or "first of the year" in t:
+    # Only a deferral/request, not an interested mention ("January's always slow… go ahead").
+    if (("january" in t or "after new year" in t or "first of the year" in t)
+       and re.search(r"\b(call|try|sometime|not making|decide|after|ring|hit me)\b", t)):
+        return date(2027, 1, 4)
+    if "new year" in t and re.search(r"\b(call|try|sometime|decide|after|booked through|can't commit|cannot commit)\b", t):
         return date(2027, 1, 4)
     if "post-holidays" in t or "after the holidays" in t or "after the holiday" in t or "after holly" in t:
         return date(2027, 1, 4)
@@ -85,7 +89,11 @@ def parse_callback(texts, d):
     if "next month" in t or "sometime next month" in t:
         first = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
         return roll_business(first)
-    if "two weeks" in t or "a fortnight" in t or "fortnight" in t or "couple weeks" in t:
+    # Only a request, not a lead-time question ("we need two weeks to staff up").
+    if (("two weeks" in t or "couple weeks" in t)
+       and re.search(r"\b(give it|in two weeks|from now|put me down|ring me|call|try|know if)\b", t)):
+        return roll_business(d + timedelta(days=14))
+    if "a fortnight" in t or "fortnight" in t:
         return roll_business(d + timedelta(days=14))
     if "next week" in t or "early next week" in t:
         return next_monday(d)

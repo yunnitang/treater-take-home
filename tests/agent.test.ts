@@ -27,6 +27,8 @@ describe("ivr", () => {
     assert.equal(ivr.chooseOption("For billing, press 2. For hours, press 4. Otherwise, please stay on the line.", campaign.menuGoals), null);
     assert.equal(ivr.chooseOption("For all other calls, press 0 to reach an operator.", campaign.menuGoals), "0");
     assert.equal(ivr.chooseOption("For sales, press two. For billing, press one.", campaign.menuGoals), "2");
+    assert.equal(ivr.chooseOption("For weddings, press 2. For corporate accounts, press 1.", campaign.menuGoals), "1");
+    assert.equal(ivr.chooseOption("Press 2 to speak with a representative.", campaign.menuGoals), "2");
   });
 });
 
@@ -36,6 +38,14 @@ describe("nlu", () => {
     assert.equal(nlu.intent("Please don't call us again."), "not_interested");
     assert.equal(nlu.intent("Can you call me back tomorrow morning?"), "call_later");
     assert.equal(nlu.intent("Sorry, what's the company again?"), "clarify_company");
+    assert.equal(nlu.intent("No."), "not_interested");
+    assert.equal(nlu.intent("Nah, thanks."), "not_interested");
+    assert.equal(nlu.intent("No, we do buffets."), "answer");
+  });
+  it("identifies an option by its label, stable across partial and final", () => {
+    const partial = "For billing, press 2. To speak with the office, press 3.";
+    const final = "Thank you for calling. For billing, press 2. To speak with the office, press 3. For hours, press 4.";
+    assert.equal(ivr.pressLabel(partial, "3"), ivr.pressLabel(final, "3"));
   });
   it("extracts answers", () => {
     assert.ok(nlu.extract("insurance", "Yes, we carry liability."));
@@ -57,6 +67,22 @@ describe("agent", () => {
     agent.handle({ type: "connected", at: 0 });
     assert.deepEqual(agent.handle({ type: "speech", at: 3000, text: "Please leave a message after the tone.", final: true }), []);
     assert.deepEqual(agent.handle({ type: "tone", at: 3400 }), [{ type: "say", text: campaign.voicemail }]);
+  });
+  it("does not treat 'on the side' as an area", () => {
+    assert.equal(nlu.extract("area", "We cater on the side."), null);
+    assert.ok(nlu.extract("area", "Mostly Danvers and Peabody."));
+  });
+  it("goes to the closing, then goodbye, when one utterance volunteers all answers and asks what company", () => {
+    const agent = createAgent(campaign);
+    agent.handle({ type: "connected", at: 0 });
+    const say = (text: string, at: number) => (agent.handle({ type: "speech", at, text, final: true }) as { type: string; text: string }[]);
+    say("Hello, Jamie speaking.", 1000); // pitch
+    // All four slots plus a clarify question in a single utterance.
+    const clarify = say("Buffets, we cover Danvers and Peabody, we're insured, three crews — sorry, what's the company again?", 2000);
+    assert.match(clarify[0].text, /Larkspur Events/);
+    assert.match(clarify[0].text, /partner packet/);
+    const bye = say("Sounds good, thanks.", 3000);
+    assert.match(bye[0].text, /Have a great day/);
   });
   it("completes a straightforward call", () => {
     const [s] = loadScenarios(new URL("../scenarios/01_person_basic.json", import.meta.url).pathname);

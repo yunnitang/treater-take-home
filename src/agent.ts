@@ -32,8 +32,8 @@ export class CallAgent implements Agent {
   private fullMailbox = false;
   private probed = false; // silent-pickup probe sent
   private clarified = false; // already gave a short "tell me more" answer once
-  private attempted = new Map<string, Set<string>>(); // menu prompt -> digits already tried
-  private menuSpokenFor = new Set<string>();
+  private attempted: { digit: string; label: string }[] = []; // digits already tried, keyed by option label
+  private menuSpokenFor = new Map<string, Set<string>>(); // voice-menu prompt -> words already said
   slots: Record<string, string> = {};
 
   constructor(campaign: Campaign) {
@@ -89,26 +89,35 @@ export class CallAgent implements Agent {
   }
 
   private tryPress(prompt: string, digit: string): AgentAction[] {
-    let set = this.attempted.get(prompt);
-    if (!set) { set = new Set(); this.attempted.set(prompt, set); }
-    set.add(digit);
+    this.attempted.push({ digit, label: ivr.pressLabel(prompt, digit) });
     this.mode = "menu";
     return [{ type: "press", digits: digit }];
   }
 
+  /** Digits already tried for an option whose label appears in this (partial or final) prompt. */
+  private excludeFor(menu: string): string[] {
+    const lower = menu.toLowerCase();
+    return this.attempted.filter((a) => a.label && lower.includes(a.label)).map((a) => a.digit);
+  }
+
   private navigatePartial(menu: string): AgentAction[] {
-    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.attempted.get(menu) ?? []);
+    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.excludeFor(menu));
     // chooseOption only returns a goal (or 0) match; a non-goal-only partial returns null.
     return digit ? this.tryPress(menu, digit) : [];
   }
 
   private navigateFinal(menu: string): AgentAction[] {
-    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.attempted.get(menu) ?? []);
+    const digit = ivr.chooseOption(menu, this.c.menuGoals, this.excludeFor(menu));
     if (digit) return this.tryPress(menu, digit);
-    if (ivr.isVoiceMenu(menu) && !this.menuSpokenFor.has(menu)) {
-      this.menuSpokenFor.add(menu);
-      this.mode = "menu";
-      return this.say(ivr.chooseSayWord(menu, this.c.menuGoals));
+    if (ivr.isVoiceMenu(menu)) {
+      const said = this.menuSpokenFor.get(menu) ?? new Set<string>();
+      const word = ivr.chooseSayWord(menu, this.c.menuGoals, said);
+      if (word) {
+        said.add(word);
+        this.menuSpokenFor.set(menu, said);
+        this.mode = "menu";
+        return this.say(word);
+      }
     }
     this.mode = "menu"; // stay on the line: the menu will time out / go to hold
     return [];
@@ -116,7 +125,7 @@ export class CallAgent implements Agent {
 
   private onTick(at: number): AgentAction[] {
     if (this.speaking || this.mode === "done" || this.mode === "voicemail") return [];
-    if (this.mode === "connecting" && !this.probed && at - this.lastActivity >= 4_500) {
+    if (this.mode === "connecting" && !this.probed && at - this.lastActivity >= 3_500) {
       // Silent pickup: nobody speaks until the agent does, and the line drops
       // after a few seconds of silence. Probe with a short greeting; a menu,
       // voicemail or hold will have spoken (and reset lastActivity) by then.
@@ -155,6 +164,21 @@ export class CallAgent implements Agent {
     }
     this.askedCurrent = q.slot;
     return this.say(`Got it, thanks! ${q.text}`);
+  }
+
+  /** Short clarifying reply plus the next unanswered question — or the closing, properly entered. */
+  private clarifyReply(prefix: string): AgentAction[] {
+    const q = this.c.questions.find((x) => !this.answered.has(x.slot));
+    if (!q) {
+      this.mode = "closing";
+      this.awaiting = false;
+      this.askedCurrent = null;
+      return this.say(prefix + this.c.closing);
+    }
+    this.askedCurrent = q.slot;
+    this.awaiting = true;
+    this.reprompted = false;
+    return this.say(prefix + q.text);
   }
 
   private absorb(text: string): void {
@@ -229,13 +253,13 @@ export class CallAgent implements Agent {
     }
     if (intent === "clarify_company") {
       this.absorb(text);
-      return this.say(`Larkspur Events. ${this.c.questions.find((x) => !this.answered.has(x.slot))?.text ?? this.c.closing}`);
+      return this.clarifyReply("Larkspur Events. ");
     }
     if (intent === "clarify") {
       this.absorb(text);
       if (this.clarified) return this.nextLine(); // don't repeat the same short answer twice
       this.clarified = true;
-      return this.say(`Sure — we plan about four hundred corporate events a year and bring steady, recurring catering work, paid in thirty days. ${this.c.questions.find((x) => !this.answered.has(x.slot))?.text ?? this.c.closing}`);
+      return this.clarifyReply("Sure — we plan about four hundred corporate events a year and bring steady, recurring catering work, paid in thirty days. ");
     }
     if (intent === "question") {
       this.absorb(text);

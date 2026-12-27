@@ -1,0 +1,11 @@
+{
+ "id": "e11_voicemail_no_tone_word",
+ "kind": "voicemail",
+ "start": "vm",
+ "nodes": {
+  "vm": {
+   "type": "voicemail",
+   "greeting": "Hi, it's Joe. I'm out at an event. Leave a message and I'll call you back."
+  }
+ }
+}

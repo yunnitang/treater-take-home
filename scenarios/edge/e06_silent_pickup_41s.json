@@ -1,0 +1,25 @@
+{
+ "id": "e06_silent_pickup_41s",
+ "kind": "silent_pickup",
+ "start": "silent",
+ "nodes": {
+  "silent": {
+   "type": "silent",
+   "ms": 4100,
+   "then": "person"
+  },
+  "person": {
+   "type": "human",
+   "persona": {
+    "opening": "Hello, Sam speaking.",
+    "answers": {
+     "services": "Mostly boxed lunches and buffets.",
+     "area": "We cover the north side and Evanston.",
+     "insurance": "Yes, we carry liability.",
+     "crews": "Three crews."
+    },
+    "patience": 2
+   }
+  }
+ }
+}
